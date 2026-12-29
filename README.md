@@ -7,7 +7,7 @@ A webcam app that turns American Sign Language into English text and speech. It 
 - **Letters (A-Z):** MediaPipe hand landmarks feed a Random Forest classifier, with confidence gating and a temporal stabilizer to avoid jitter.
 - **Motion signs:** J, Z, HELLO, PLEASE, YES and I LOVE YOU are detected by a rule-based fingertip-path tracker (`app/motion_detector.py`).
 - **Whole words:** a 1D-CNN over hand and body-pose landmarks recognises 100 words from the WLASL100 vocabulary. Words are spotted automatically, or recorded manually. If the model is unsure, tap one of its top-5 guesses to add it.
-- **Vision-language captioning:** "Caption This Sign" sends the camera frame to Gemini 2.5 Flash, which describes the handshape and picks the matching letter among the classifier's candidates. A hand check runs first, so empty frames are never sent.
+- **Vision-language captioning:** "Caption This Sign" sends the camera frame to Gemini 3.5 Flash-Lite, which describes the handshape and picks the matching letter among the classifier's candidates. A hand check runs first, so empty frames are never sent.
 - **Sentence refinement:** Gemini fixes spelling and grammar in four styles (casual, formal, concise, empathetic) and suggests replies for a two-way conversation.
 - **Speech and history:** text-to-speech, a Deaf/hearing dialogue view, and an exportable history.
 
@@ -15,7 +15,7 @@ Without a Gemini key, or if the rate limit is hit, the app falls back to offline
 
 ## Tech stack
 
-Python, FastAPI, scikit-learn, PyTorch (CPU), MediaPipe (browser Hands, plus Tasks HandLandmarker and PoseLandmarker on the server), OpenCV, NumPy, Google Gemini 2.5 Flash (`google-genai`), and a plain HTML/CSS/JavaScript front end.
+Python, FastAPI, scikit-learn, PyTorch (CPU), MediaPipe (browser Hands, plus Tasks HandLandmarker and PoseLandmarker on the server), OpenCV, NumPy, Google Gemini 3.5 Flash-Lite (`google-genai`), and a plain HTML/CSS/JavaScript front end.
 
 ## Setup
 

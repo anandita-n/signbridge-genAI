@@ -6,6 +6,7 @@ and generates context-aware conversational replies.
 Supports Google Gemini API with seamless offline heuristic fallbacks.
 """
 
+import time
 import os
 import json
 import re
@@ -124,24 +125,31 @@ class LLMEngine:
 
         # 1. Try Gemini if configured
         if self.client and self.api_key:
-            try:
-                response = self.client.models.generate_content(
-                    model=self.model_name,
-                    contents=prompt,
-                )
-                response_text = response.text.strip()
-                parsed = self._parse_json_or_text(response_text)
-                if parsed and "refined_sentence" in parsed:
-                    return {
-                        "raw_text": clean_raw,
-                        "refined_text": parsed.get("refined_sentence", clean_raw),
-                        "style": style,
-                        "provider": f"Gemini ({self.model_name})",
-                        "suggestions": parsed.get("reply_suggestions", []),
-                        "prompt_used": prompt
-                    }
-            except Exception as e:
-                print(f"[LLMEngine] Gemini API call error: {e}. Falling back to linguistic rule engine.")
+            # A busy or briefly unavailable Gemini (rate limit, 503) is common on the free tier, so try a
+            # few times before dropping to the offline engine.
+            for attempt in range(3):
+                try:
+                    response = self.client.models.generate_content(
+                        model=self.model_name,
+                        contents=prompt,
+                    )
+                    response_text = (response.text or "").strip()
+                    parsed = self._parse_json_or_text(response_text)
+                    if parsed and "refined_sentence" in parsed:
+                        return {
+                            "raw_text": clean_raw,
+                            "refined_text": parsed.get("refined_sentence", clean_raw),
+                            "style": style,
+                            "provider": f"Gemini ({self.model_name})",
+                            "suggestions": parsed.get("reply_suggestions", []),
+                            "prompt_used": prompt
+                        }
+                    print(f"[LLMEngine] Gemini reply could not be parsed (attempt {attempt + 1}).")
+                except Exception as e:
+                    print(f"[LLMEngine] Gemini API call error (attempt {attempt + 1}): {e}")
+                if attempt < 2:
+                    time.sleep(1.5 * (attempt + 1))
+            print("[LLMEngine] Falling back to linguistic rule engine.")
 
         # 2. Offline Linguistic & Heuristic Grammar Fallback
         fallback_result = self._offline_refine(clean_raw, style)
@@ -149,7 +157,7 @@ class LLMEngine:
             "raw_text": clean_raw,
             "refined_text": fallback_result["refined_text"],
             "style": style,
-            "provider": "SignBridge Built-in Grammar Engine",
+            "provider": "SignBridge Built-in Grammar Engine (Gemini was unavailable)" if (self.client and self.api_key) else "SignBridge Built-in Grammar Engine",
             "suggestions": fallback_result["suggestions"],
             "prompt_used": prompt
         }

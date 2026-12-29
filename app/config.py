@@ -28,7 +28,7 @@ COOLDOWN_SECONDS = 2.0              # Lockout delay to prevent duplicate repeats
 
 # LLM Configuration
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 # ASL Class Definitions
 ASL_ALPHABET = [chr(i) for i in range(ord('A'), ord('Z') + 1)]
