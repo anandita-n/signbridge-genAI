@@ -1,4 +1,5 @@
 import unittest
+import weakref
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -16,6 +17,26 @@ class TestApiKeyEntry(unittest.TestCase):
             res = self.client.post("/api/key", json={"api_key": "bad"})
         self.assertEqual(res.status_code, 400)
         self.assertEqual(llm_engine.api_key, before)
+
+    def test_key_check_keeps_the_client_open(self):
+        class Models:
+            def __init__(self, owner):
+                self.owner = weakref.ref(owner)
+
+            def get(self, model):
+                if self.owner() is None:   # what the real SDK does once its Client is collected
+                    raise RuntimeError("Cannot send a request, as the client has been closed.")
+
+        class FakeClient:
+            def __init__(self, api_key):
+                self._models = Models(self)
+
+            @property
+            def models(self):
+                return self._models
+
+        with patch("google.genai.Client", FakeClient):
+            self.assertTrue(llm_engine.key_works("test-key"))
 
     def test_accepted_key_is_used_and_not_echoed(self):
         with patch.object(llm_engine, "key_works", return_value=True), \

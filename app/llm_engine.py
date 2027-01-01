@@ -78,7 +78,10 @@ class LLMEngine:
         """Checks a key with Google (a model lookup, which generates nothing)."""
         try:
             from google import genai
-            genai.Client(api_key=api_key).models.get(model=self.model_name)
+            # Keep a reference: a temporary Client is closed as soon as it is garbage collected,
+            # which made every key fail with "client has been closed"
+            client = genai.Client(api_key=api_key)
+            client.models.get(model=self.model_name)
             return True
         except Exception as e:
             print(f"[LLMEngine] Key check failed: {type(e).__name__}")

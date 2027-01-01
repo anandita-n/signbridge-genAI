@@ -66,7 +66,7 @@ WLASL is for academic and non-commercial use only.
 python -m unittest discover tests
 ```
 
-All 84 tests run offline, with no API key or network needed.
+All 85 tests run offline, with no API key or network needed.
 
 ## Main API routes
 
