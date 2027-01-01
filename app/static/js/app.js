@@ -32,7 +32,6 @@ const elements = {
   video:            document.getElementById("webcam-video"),
   canvas:           document.getElementById("overlay-canvas"),
   toggleCameraBtn:  document.getElementById("toggle-camera-btn"),
-  flipCameraBtn:    document.getElementById("flip-camera-btn"),
   fpsBadge:         document.getElementById("fps-badge"),
   handStatusBadge:  document.getElementById("hand-status-badge"),
   predictedChar:    document.getElementById("predicted-char"),
@@ -54,7 +53,6 @@ const elements = {
   // Generative AI
   styleChips:         document.querySelectorAll(".style-chip"),
   refineAiBtn:        document.getElementById("refine-ai-btn"),
-  activeLlmTag:       document.getElementById("active-llm-tag"),
   refinedResultCard:  document.getElementById("refined-result-card"),
   refinedTextContent: document.getElementById("refined-text-content"),
   copyRefinedBtn:     document.getElementById("copy-refined-btn"),
@@ -142,11 +140,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Camera
   elements.toggleCameraBtn.addEventListener("click", toggleCamera);
-  elements.flipCameraBtn.addEventListener("click", () => {
-    state.isMirrored = !state.isMirrored;
-    elements.video.style.transform  = state.isMirrored ? "scaleX(-1)" : "scaleX(1)";
-    elements.canvas.style.transform = state.isMirrored ? "scaleX(-1)" : "scaleX(1)";
-  });
 
   // Keyboard shortcut: Spacebar commits sign when not typing
   document.addEventListener("keydown", (e) => {
@@ -1064,7 +1057,6 @@ function setupGenerativeAiActions() {
 function displayRefinedResult(result) {
   elements.refinedResultCard.style.display  = "flex";
   elements.refinedTextContent.textContent   = result.refined_text;
-  elements.activeLlmTag.textContent         = result.provider;
 }
 
 
@@ -1291,7 +1283,6 @@ function setupKeyPanel() {
       if (!res.ok) throw new Error((await res.json()).detail);
       input.value = "";
       $("key-panel").hidden = true;
-      $("active-llm-tag").textContent = "Gemini ready";
     } catch (e) {
       status.textContent = e.message || "Could not reach the server.";
     } finally {

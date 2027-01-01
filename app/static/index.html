@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/style.css?v=15">
+  <link rel="stylesheet" href="/static/css/style.css?v=17">
   <!-- MediaPipe Hands & Camera Utils (Local bundle for offline reliability) -->
   <script src="/static/js/vendor/camera_utils.js"></script>
   <script src="/static/js/vendor/hands.js"></script>
@@ -104,9 +104,6 @@
               <button class="btn-primary" id="toggle-camera-btn">
                 Start Camera
               </button>
-              <button class="btn-secondary" id="flip-camera-btn">
-                Flip
-              </button>
             </div>
           </div>
 
@@ -132,7 +129,7 @@
           <!-- Word-level sign recognition (sequence model) -->
           <div class="word-panel" style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border, rgba(128,128,128,0.25));">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-              <h3 style="font-size: 0.95rem; margin: 0;">Words <span style="font-weight: 400; color: var(--text-muted); font-size: 0.78rem;">(100-word model)</span></h3>
+              <h3 style="font-size: 0.95rem; margin: 0;">Words</h3>
               <label style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem;">
                 <input type="checkbox" id="auto-word-toggle" checked>
                 Detect words automatically
@@ -141,9 +138,7 @@
                 Record manually
               </button>
             </div>
-            <p id="word-status" style="margin: 8px 0 0 0; font-size: 0.85rem; color: var(--text-muted);">
-              Just sign. Fingerspelled letters and words both go into the same text. A word is picked up when you make a moving sign and then rest your hand.
-            </p>
+            <p id="word-status" style="margin: 8px 0 0 0; font-size: 0.85rem; color: var(--text-muted);"></p>
             <div id="word-result" style="display: none; margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap;"></div>
           </div>
         </div>
@@ -155,7 +150,6 @@
           <div class="card">
             <div class="card-header">
               <h2 class="card-title">Sign Buffer</h2>
-              <span style="font-size: 0.78rem; color: var(--text-muted);">Real-time character assembly</span>
             </div>
 
             <!-- Live Token Badges -->
@@ -197,7 +191,6 @@
           <div class="card">
             <div class="card-header">
               <h2 class="card-title">AI Sentence Refiner</h2>
-              <span class="provider-tag" id="active-llm-tag">Gemini / Rules</span>
             </div>
 
             <!-- Style Selector -->
@@ -317,6 +310,6 @@
 
   </main>
 
-  <script src="/static/js/app.js?v=15"></script>
+  <script src="/static/js/app.js?v=17"></script>
 </body>
 </html>
