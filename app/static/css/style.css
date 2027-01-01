@@ -725,6 +725,8 @@ body {
   -webkit-text-security: disc;
 }
 
+.word-use { padding: 5px 12px; font-size: 0.78rem; }
+
 .reply-status { font-size: 0.8rem; color: var(--text-muted); }
 
 .reply-display {

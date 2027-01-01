@@ -673,19 +673,22 @@ async function recordAndRecognizeWord() {
 
   btn.disabled = true;
   result.innerHTML = "";
+  setCaptionPaused(true);   // nothing is typed until the user chooses a word or discards
   try {
     const clip = await recordClip(status);
     status.textContent = "Recognising...";
-    showWordResult(await postJson("/api/word/recognize", { frames: clip.frames, fps: clip.fps, commit: true }));
+    showWordResult(await postJson("/api/word/recognize", { frames: clip.frames, fps: clip.fps, commit: false }), true);
   } catch (e) {
     console.error("Word recognition error:", e);
     status.textContent = `Could not recognise the word: ${e.message}`;
+    setCaptionPaused(false);
   } finally {
     btn.disabled = false;
   }
 }
 
-function showWordResult(data) {
+// manual: the result waits for the user's choice. Automatic detection adds confident words itself.
+function showWordResult(data, manual = false) {
   const status = document.getElementById("word-status");
   const result = document.getElementById("word-result");
   status.textContent = data.message;
@@ -695,6 +698,30 @@ function showWordResult(data) {
     `<button type="button" class="candidate-chip word-pick" data-word="${escapeHtml(t.word)}" ` +
     `title="Add this word">${escapeHtml(t.word)}: ${(t.confidence * 100).toFixed(0)}%</button>`
   ).join("");
+  const finish = message => {
+    result.innerHTML = "";
+    status.textContent = message;
+    setCaptionPaused(false);
+  };
+  if (manual) {
+    if (!(data.top || []).length) {
+      setCaptionPaused(false);
+    } else {
+      status.textContent = data.accepted
+        ? `Recognised "${data.word}". Press Use This Word to add it, or tap another guess.`
+        : "Not sure. Tap the word you signed, or press Discard.";
+      if (data.accepted) {
+        result.insertAdjacentHTML("afterbegin",
+          `<button type="button" class="btn-primary word-pick word-use" data-word="${escapeHtml(data.word)}">Use This Word</button>`);
+      }
+      const discard = document.createElement("button");
+      discard.type = "button";
+      discard.className = "btn-secondary";
+      discard.textContent = "Discard";
+      discard.addEventListener("click", () => finish("Discarded. Nothing was added."));
+      result.appendChild(discard);
+    }
+  }
   result.querySelectorAll(".word-pick").forEach(btn => btn.addEventListener("click", async () => {
     try {
       const res = await fetch("/api/buffer/word", {
@@ -704,7 +731,8 @@ function showWordResult(data) {
       });
       updateWorkspaceBuffer(await res.json());
       flashCommittedSign(btn.dataset.word.toUpperCase());
-      status.textContent = `Added "${btn.dataset.word}".`;
+      if (manual) finish(`Added "${btn.dataset.word}".`);
+      else status.textContent = `Added "${btn.dataset.word}".`;
     } catch (e) {
       status.textContent = "Could not add that word.";
     }
