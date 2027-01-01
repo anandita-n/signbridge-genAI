@@ -74,6 +74,16 @@ class LLMEngine:
         self.model_name = model_name
         self._init_gemini()
 
+    def key_works(self, api_key: str) -> bool:
+        """Checks a key with Google (a model lookup, which generates nothing)."""
+        try:
+            from google import genai
+            genai.Client(api_key=api_key).models.get(model=self.model_name)
+            return True
+        except Exception as e:
+            print(f"[LLMEngine] Key check failed: {type(e).__name__}")
+            return False
+
     def _init_gemini(self):
         self.client = None
         if self.api_key:

@@ -27,7 +27,8 @@ DEFAULT_STABILITY_FRAMES = 7        # ~0.45s hold delay before committing letter
 COOLDOWN_SECONDS = 2.0              # Lockout delay to prevent duplicate repeats when holding gesture
 
 # LLM Configuration
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+# No key is read from the environment or .env: each user types their own into the page (POST /api/key)
+GEMINI_API_KEY = ""
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 # ASL Class Definitions

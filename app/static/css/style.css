@@ -708,6 +708,23 @@ body {
   font-style: italic;
 }
 
+.key-panel { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: 0.82rem; }
+.key-panel[hidden] { display: none; }
+.key-panel span { color: var(--text-muted); font-size: 0.75rem; }
+.key-row { display: flex; gap: 8px; }
+
+/* Masked without type="password", so browsers do not offer to save the key */
+#key-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  -webkit-text-security: disc;
+}
+
 .reply-status { font-size: 0.8rem; color: var(--text-muted); }
 
 .reply-display {

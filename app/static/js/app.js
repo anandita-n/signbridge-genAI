@@ -1153,6 +1153,7 @@ async function loadSystemStatus() {
     const data = await (await fetch("/api/status")).json();
     state.confidenceThreshold = data.confidence_threshold;
     state.stabilityFrames     = data.stability_frames;
+    document.getElementById("key-panel").hidden = data.gemini_active;
   } catch (e) {
     console.error("Status fetch error:", e);
   }
@@ -1243,3 +1244,34 @@ function setupReplyPanel() {
 }
 
 setupReplyPanel();
+
+// ── Gemini key typed by the user: sent to the local server, never stored by the browser ──
+function setupKeyPanel() {
+  const $ = id => document.getElementById(id);
+  const input = $("key-input"), button = $("key-save-btn"), status = $("key-status");
+  const submit = async () => {
+    const key = input.value.trim();
+    if (!key) return;
+    button.disabled = true;
+    status.textContent = "Checking the key...";
+    try {
+      const res = await fetch("/api/key", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ api_key: key })
+      });
+      if (!res.ok) throw new Error((await res.json()).detail);
+      input.value = "";
+      $("key-panel").hidden = true;
+      $("active-llm-tag").textContent = "Gemini ready";
+    } catch (e) {
+      status.textContent = e.message || "Could not reach the server.";
+    } finally {
+      button.disabled = false;
+    }
+  };
+  button.addEventListener("click", submit);
+  input.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
+}
+
+setupKeyPanel();

@@ -552,6 +552,20 @@ def clear_history():
 
 # --- Settings Endpoint ---
 
+class ApiKeyRequest(BaseModel):
+    api_key: str
+
+
+@app.post("/api/key")
+def set_api_key(req: ApiKeyRequest):
+    """Uses a Gemini key typed into the page. It is held in memory only: never written to disk or logged."""
+    key = req.api_key.strip()
+    if not key or not llm_engine.key_works(key):
+        raise HTTPException(status_code=400, detail="That key was not accepted. Check it and your internet connection.")
+    llm_engine.update_api_key(key)
+    return {"gemini_active": bool(llm_engine.client)}
+
+
 @app.post("/api/settings")
 def update_settings(req: SettingsUpdateRequest):
     if req.gemini_api_key is not None:

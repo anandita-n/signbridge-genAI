@@ -12,7 +12,7 @@ A webcam app that turns American Sign Language into English text and speech. It 
 - **Reply from the other person:** typed or spoken, shown in large text, with an optional fingerspelled view.
 - **Speech and history:** text-to-speech reads your sentence aloud, and past sentences are kept.
 
-Without a Gemini key, or if the rate limit is hit, the app falls back to offline captioning and a rule-based grammar fixer.
+Until a Gemini key is entered, or if the rate limit is hit, the app falls back to offline captioning and a rule-based grammar fixer.
 
 ## Tech stack
 
@@ -30,7 +30,7 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 Open http://127.0.0.1:8000 and allow camera access.
 
-For Gemini features, create a git-ignored `.env` file containing `GEMINI_API_KEY=your-key`.
+For Gemini features, paste your own API key into the box on the page. It is kept in memory only, so enter it again after restarting the server.
 
 ## Accuracy and limitations
 
@@ -66,7 +66,7 @@ WLASL is for academic and non-commercial use only.
 python -m unittest discover tests
 ```
 
-All 82 tests run offline, with no API key or network needed.
+All 84 tests run offline, with no API key or network needed.
 
 ## Main API routes
 
