@@ -1,4 +1,4 @@
-/* SIGNET — Every sign has something to say
+/* SignBridge — Every sign has something to say
    Design System: Botanical Light — cream paper, sage greens, terracotta, warm peach.
    Palette: #d4e09b (yellow-green), #f6f4d2 (cream), #cbdfbd (sage), #f19c79 (peach), #a44a3f (terracotta)
 */
@@ -708,34 +708,57 @@ body {
   font-style: italic;
 }
 
-.quick-reply-suggestions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border-subtle);
-}
+.reply-status { font-size: 0.8rem; color: var(--text-muted); }
 
-.suggestion-chip {
-  background: var(--bg-surface);
+.reply-display {
+  min-height: 110px;
+  padding: 18px;
   border: 1.5px solid var(--border-subtle);
-  padding: 10px 14px;
   border-radius: var(--radius-md);
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  cursor: pointer;
-  text-align: left;
-  transition: all 0.14s ease;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
 }
 
-.suggestion-chip:hover {
+.reply-display.has-reply {
   color: var(--text-primary);
-  border-color: var(--border-active);
-  background: var(--bg-surface-hover);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.35;
 }
+
+.reply-signs { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; }
+.reply-signs[hidden] { display: none; }
+
+.sign-word {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: #fff;
+  text-align: center;
+}
+
+.sign-word div { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; }
+.sign-word img { width: 52px; height: 65px; object-fit: contain; }
+.sign-word span { font-size: 1.8rem; font-weight: 700; color: #222; }
+.sign-word figcaption { margin-top: 4px; font-size: 0.85rem; color: #444; }
+
+#reply-signs-btn[aria-pressed="true"] { border-color: var(--border-active); background: var(--bg-surface-hover); font-weight: 600; }
+
+.reply-input {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  resize: vertical;
+}
+
+.reply-actions { display: flex; gap: 8px; margin-top: 10px; }
 
 /* ══════════════════════════════════
    ASL ALPHABET GUIDE

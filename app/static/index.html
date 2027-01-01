@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Signet — an intelligent sign language communication assistant powered by computer vision and generative AI.">
-  <title>Signet — Every sign has something to say</title>
+  <meta name="description" content="SignBridge — an intelligent sign language communication assistant powered by computer vision and generative AI.">
+  <title>SignBridge — Every sign has something to say</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/style.css?v=5">
+  <link rel="stylesheet" href="/static/css/style.css?v=13">
   <!-- MediaPipe Hands & Camera Utils (Local bundle for offline reliability) -->
   <script src="/static/js/vendor/camera_utils.js"></script>
   <script src="/static/js/vendor/hands.js"></script>
@@ -19,7 +19,7 @@
   <header class="navbar">
     <div class="brand">
       <div class="brand-text">
-        <h1>SIGNET</h1>
+        <h1>SignBridge</h1>
         <p>Every sign has something to say</p>
       </div>
     </div>
@@ -121,12 +121,11 @@
             <div id="caption-result" style="display: none; margin-top: 10px; font-size: 0.88rem; line-height: 1.5;">
               <p id="caption-text" style="margin: 0 0 6px 0; font-style: italic;"></p>
               <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <span class="candidate-chip">VLM says: <strong id="caption-vlm-sign">-</strong></span>
-                <span class="candidate-chip" id="caption-agreement">-</span>
+                <span class="candidate-chip" id="caption-letter">Looks like: <strong id="caption-vlm-sign">-</strong></span>
                 <button class="btn-secondary" id="caption-use-btn" style="padding: 4px 10px; font-size: 0.75rem;">Use this letter</button>
+                <button class="btn-secondary" id="caption-close-btn" style="padding: 4px 10px; font-size: 0.75rem;">Close</button>
               </div>
-              <p id="caption-reasoning" style="margin: 6px 0 0 0; color: var(--text-muted); font-size: 0.8rem;"></p>
-              <p id="caption-provider" style="margin: 4px 0 0 0; color: var(--text-muted); font-size: 0.72rem;"></p>
+              <p style="margin: 6px 0 0 0; color: var(--text-muted); font-size: 0.75rem;">Typing is paused until you close this.</p>
             </div>
           </div>
 
@@ -146,10 +145,6 @@
               Just sign. Fingerspelled letters and words both go into the same text. A word is picked up when you make a moving sign and then rest your hand.
             </p>
             <div id="word-result" style="display: none; margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap;"></div>
-            <details style="margin-top: 8px; font-size: 0.78rem; color: var(--text-muted);">
-              <summary style="cursor: pointer;">Words it can recognise</summary>
-              <p id="word-vocab" style="margin: 6px 0 0 0; line-height: 1.6;">Loading...</p>
-            </details>
           </div>
         </div>
 
@@ -243,15 +238,24 @@
                 ...
               </div>
 
-              <!-- Suggested Responses -->
-              <div class="quick-reply-suggestions">
-                <span style="font-size: 0.74rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;">
-                  Suggested Responses:
-                </span>
-                <div id="reply-chips-list" style="display: flex; flex-direction: column; gap: 6px;"></div>
-              </div>
             </div>
 
+          </div>
+
+          <!-- Reply from the hearing person -->
+          <div class="card" id="reply-card">
+            <div class="card-header">
+              <h2 class="card-title">Their Reply</h2>
+              <span class="reply-status" id="reply-status" aria-live="polite">Type, or use the microphone</span>
+            </div>
+            <div class="reply-display" id="reply-display" aria-live="polite">The reply will appear here in large text.</div>
+            <div class="reply-signs" id="reply-signs" hidden></div>
+            <textarea class="reply-input" id="reply-input" rows="2" placeholder="Type a reply, then press Enter" aria-label="Reply from the hearing person"></textarea>
+            <div class="reply-actions">
+              <button class="btn-secondary" id="reply-mic-btn">Use Microphone</button>
+              <button class="btn-secondary" id="reply-signs-btn" aria-pressed="false">Fingerspell</button>
+              <button class="btn-secondary" id="reply-clear-btn">Clear</button>
+            </div>
           </div>
 
         </div>
@@ -289,9 +293,6 @@
             </p>
           </div>
           <div style="display: flex; gap: 8px;">
-            <button class="btn-secondary" id="export-history-json-btn">
-              Export JSON
-            </button>
             <button class="btn-secondary" id="clear-history-btn">
               Clear
             </button>
@@ -306,6 +307,6 @@
 
   </main>
 
-  <script src="/static/js/app.js?v=5"></script>
+  <script src="/static/js/app.js?v=13"></script>
 </body>
 </html>

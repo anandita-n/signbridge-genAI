@@ -7,9 +7,10 @@ A webcam app that turns American Sign Language into English text and speech. It 
 - **Letters (A-Z):** MediaPipe hand landmarks feed a Random Forest classifier, with confidence gating and a temporal stabilizer to avoid jitter.
 - **Motion signs:** J, Z, HELLO, PLEASE, YES and I LOVE YOU are detected by a rule-based fingertip-path tracker (`app/motion_detector.py`).
 - **Whole words:** a 1D-CNN over hand and body-pose landmarks recognises 100 words from the WLASL100 vocabulary. Words are spotted automatically, or recorded manually. If the model is unsure, tap one of its top-5 guesses to add it.
-- **Vision-language captioning:** "Caption This Sign" sends the camera frame to Gemini 3.5 Flash-Lite, which describes the handshape and picks the matching letter among the classifier's candidates. A hand check runs first, so empty frames are never sent.
-- **Sentence refinement:** Gemini fixes spelling and grammar in four styles (casual, formal, concise, empathetic) and suggests replies for a two-way conversation.
-- **Speech and history:** text-to-speech, a Deaf/hearing dialogue view, and an exportable history.
+- **Vision-language captioning:** "Caption This Sign" sends the camera frame to Gemini 3.5 Flash-Lite, which describes the handshape and picks the matching letter among the classifier's candidates. A short countdown and a hand check run first, and nothing is typed until you choose to use the letter.
+- **Sentence refinement:** Gemini fixes spelling and grammar in four styles (casual, formal, concise, empathetic).
+- **Reply from the other person:** typed or spoken, shown in large text, with an optional fingerspelled view.
+- **Speech and history:** text-to-speech reads your sentence aloud, and past sentences are kept.
 
 Without a Gemini key, or if the rate limit is hit, the app falls back to offline captioning and a rule-based grammar fixer.
 
@@ -65,7 +66,7 @@ WLASL is for academic and non-commercial use only.
 python -m unittest discover tests
 ```
 
-All 81 tests run offline, with no API key or network needed.
+All 82 tests run offline, with no API key or network needed.
 
 ## Main API routes
 
@@ -76,7 +77,6 @@ All 81 tests run offline, with no API key or network needed.
 | `POST /api/buffer/word` | Add a word the user picked from the guesses |
 | `POST /api/caption` | Vision-language caption of a camera frame |
 | `POST /api/refine` | Turn raw signs into a sentence |
-| `POST /api/chat/reply` | Suggest replies for the hearing partner |
 | `GET /api/status` | Model readiness and config |
 
 ## Credits
@@ -85,4 +85,4 @@ The fingerspelling reference drawings in `app/static/img/asl/` are the public-do
 
 ## Privacy
 
-Hand landmarks are computed in the browser. Frames are sent to Google only when you use captioning, and no video is stored on the server.
+Hand landmarks are computed in the browser. Frames are sent to Google only when you use captioning, and no video is stored on the server. The microphone button uses your browser's speech recognition, which may send audio to the browser maker.

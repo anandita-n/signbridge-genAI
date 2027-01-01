@@ -145,6 +145,7 @@ class LandmarkItem(BaseModel):
 class RecognizeLandmarksRequest(BaseModel):
     landmarks: List[Dict[str, float]]
     confidence_threshold: Optional[float] = DEFAULT_CONFIDENCE_THRESHOLD
+    preview: bool = False   # classify only; type nothing (used while captioning)
 
 class FrameRecognizeRequest(BaseModel):
     image_base64: str  # JPEG/PNG data URL or raw base64
@@ -242,6 +243,8 @@ def recognize_landmarks(req: RecognizeLandmarksRequest):
 
     threshold = req.confidence_threshold or stabilizer.confidence_threshold
     pred = gesture_classifier.predict_raw_landmarks(req.landmarks, confidence_threshold=threshold)
+    if req.preview:
+        return {"prediction": pred, "stabilizer": {}}
     points = [(lm["x"], lm["y"]) for lm in req.landmarks]
     raw_pred = pred
     pred, stab_res = process_with_motion(pred, points, threshold)

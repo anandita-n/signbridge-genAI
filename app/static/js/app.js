@@ -1,5 +1,5 @@
 /**
- * Signet — Every sign has something to say
+ * SignBridge — Every sign has something to say
  * Frontend controller: WebRTC, MediaPipe hand tracking, REST classification,
  * Generative AI sentence refinement, Web Speech TTS, ASL Guide with images.
  */
@@ -57,14 +57,12 @@ const elements = {
   activeLlmTag:       document.getElementById("active-llm-tag"),
   refinedResultCard:  document.getElementById("refined-result-card"),
   refinedTextContent: document.getElementById("refined-text-content"),
-  replyChipsList:     document.getElementById("reply-chips-list"),
   copyRefinedBtn:     document.getElementById("copy-refined-btn"),
   speakRefinedBtn:    document.getElementById("speak-refined-btn"),
 
   // Alphabet & History
   alphabetGridContainer: document.getElementById("alphabet-grid-container"),
   historyListContainer:  document.getElementById("history-list-container"),
-  exportHistoryBtn:      document.getElementById("export-history-json-btn"),
   clearHistoryBtn:       document.getElementById("clear-history-btn")
 };
 
@@ -152,7 +150,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Keyboard shortcut: Spacebar commits sign when not typing
   document.addEventListener("keydown", (e) => {
-    if (e.code === "Space" && document.activeElement !== elements.fullTextInput) {
+    if (e.code === "Space" && !e.target.closest("input, textarea, button")) {
       e.preventDefault();
       commitCurrentSign();
     }
@@ -349,7 +347,8 @@ async function onMediaPipeResults(results) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         landmarks: landmarks,
-        confidence_threshold: state.confidenceThreshold
+        confidence_threshold: state.confidenceThreshold,
+        preview: captionPaused
       })
     });
     const data = await resp.json();
@@ -360,6 +359,7 @@ async function onMediaPipeResults(results) {
 }
 
 async function captureAndSendBackendFrame() {
+  if (captionPaused) return;
   const tmp = document.createElement("canvas");
   tmp.width = 320; tmp.height = 240;
   tmp.getContext("2d").drawImage(elements.video, 0, 0, 320, 240);
@@ -519,16 +519,37 @@ function captureVideoFrame() {
   return canvas.toDataURL("image/jpeg", 0.85);
 }
 
+// While captioning, letters, motion signs and words are not typed
+let captionPaused = false;
+
+function setCaptionPaused(paused) {
+  captionPaused = paused;
+  AUTO_WORD.signStart = null;
+  AUTO_WORD.samples.length = 0;
+}
+
+function closeCaption() {
+  document.getElementById("caption-result").style.display = "none";
+  setCaptionPaused(false);
+}
+
 async function captionCurrentSign() {
   const btn = document.getElementById("caption-sign-btn");
-  const frame = captureVideoFrame();
-  if (!frame) {
+  if (!captureVideoFrame()) {
     alert("Start the camera first, then hold up a sign.");
     return;
   }
 
-  const candidates = (state.lastPrediction && state.lastPrediction.candidates) || [];
+  setCaptionPaused(true);
+  document.getElementById("caption-result").style.display = "none";
   btn.disabled = true;
+  // A short countdown gives time to get the hand into position
+  for (let n = 3; n > 0; n--) {
+    btn.textContent = `Hold your sign… ${n}`;
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  const frame = captureVideoFrame();
+  const candidates = (state.lastPrediction && state.lastPrediction.candidates) || [];
   btn.textContent = "Captioning…";
   try {
     const res = await fetch("/api/caption", {
@@ -545,20 +566,18 @@ async function captionCurrentSign() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
 
-    document.getElementById("caption-text").textContent      = data.caption || "";
-    document.getElementById("caption-vlm-sign").textContent  = data.vlm_sign || "-";
-    document.getElementById("caption-agreement").textContent = data.agrees_with_classifier
-      ? "Agrees with classifier" : "Differs from classifier";
-    document.getElementById("caption-reasoning").textContent = data.reasoning || "";
-    document.getElementById("caption-provider").textContent  = data.provider || "";
-    // When no hand was found the VLM was never called, so there is no letter to compare or use.
+    // When no hand was found the VLM was never called, so there is no letter to show or use.
     const noLetter = !data.vlm_sign || data.vlm_sign === "NONE";
-    document.getElementById("caption-vlm-sign").parentElement.style.display = noLetter ? "none" : "";
-    document.getElementById("caption-agreement").style.display = noLetter ? "none" : "";
-    document.getElementById("caption-use-btn").style.display   = noLetter ? "none" : "";
+    const offline = /offline/i.test(data.provider || "");
+    document.getElementById("caption-text").textContent =
+      (offline ? "(Gemini unavailable) " : "") + (data.caption || "");
+    document.getElementById("caption-vlm-sign").textContent = data.vlm_sign || "-";
+    document.getElementById("caption-letter").style.display  = noLetter ? "none" : "";
+    document.getElementById("caption-use-btn").style.display = noLetter ? "none" : "";
     document.getElementById("caption-result").style.display  = "block";
   } catch (e) {
     console.error("Caption error:", e);
+    setCaptionPaused(false);
     alert("Could not caption the image. Is the server running?");
   } finally {
     btn.disabled = false;
@@ -577,6 +596,7 @@ async function useCaptionedLetter() {
     });
     updateWorkspaceBuffer(await res.json());
     flashCommittedSign(sign);
+    closeCaption();
   } catch (e) {
     console.error("Use captioned letter error:", e);
   }
@@ -720,7 +740,7 @@ const AUTO_WORD = {
 
 function autoWordEnabled() {
   const el = document.getElementById("auto-word-toggle");
-  return !!(el && el.checked && state.cameraActive);
+  return !!(el && el.checked && state.cameraActive && !captionPaused);
 }
 
 function autoWordCaptureTick() {
@@ -802,19 +822,16 @@ async function sendAutoWord(fromT, toT) {
 
 setInterval(autoWordCaptureTick, AUTO_WORD.frameEveryMs);
 
-async function loadWordVocab() {
-  const el = document.getElementById("word-vocab");
-  const btn = document.getElementById("word-sign-btn");
+// Disable manual recording if the word model is missing on this server
+async function checkWordModel() {
   try {
     const data = await (await fetch("/api/word/vocab")).json();
     if (!data.ready) {
-      el.textContent = "The word model is not installed on this server.";
-      btn.disabled = true;
-      return;
+      document.getElementById("word-sign-btn").disabled = true;
+      document.getElementById("word-status").textContent = "The word model is not installed on this server.";
     }
-    el.textContent = data.words.join(", ");
   } catch (e) {
-    el.textContent = "Could not load the word list.";
+    console.warn("Could not check the word model:", e);
   }
 }
 
@@ -822,13 +839,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const wordBtn = document.getElementById("word-sign-btn");
   if (wordBtn) {
     wordBtn.addEventListener("click", recordAndRecognizeWord);
-    loadWordVocab();
+    checkWordModel();
   }
 
   const capBtn = document.getElementById("caption-sign-btn");
   const useBtn = document.getElementById("caption-use-btn");
   if (capBtn) capBtn.addEventListener("click", captionCurrentSign);
   if (useBtn) useBtn.addEventListener("click", useCaptionedLetter);
+  document.getElementById("caption-close-btn").addEventListener("click", closeCaption);
 });
 
 function renderQuickAlphabetStrip() {
@@ -1019,24 +1037,6 @@ function displayRefinedResult(result) {
   elements.refinedResultCard.style.display  = "flex";
   elements.refinedTextContent.textContent   = result.refined_text;
   elements.activeLlmTag.textContent         = result.provider;
-
-  if (result.suggestions && result.suggestions.length > 0) {
-    elements.replyChipsList.innerHTML = result.suggestions.map(s =>
-      `<div class="suggestion-chip" onclick="window.speakSuggestion('${escapeHtml(s)}')">
-        <span>${s}</span>
-        <span style="font-size: 0.8rem; color: var(--text-muted);">Speak</span>
-      </div>`
-    ).join("");
-  } else {
-    elements.replyChipsList.innerHTML =
-      `<span style="font-size: 0.8rem; color: var(--text-dim);">No quick suggestions generated.</span>`;
-  }
-}
-
-window.speakSuggestion = function(text) { speakText(text); };
-
-function escapeHtml(text) {
-  return text.replace(/'/g, "\\'").replace(/"/g, '&quot;');
 }
 
 
@@ -1142,14 +1142,6 @@ elements.clearHistoryBtn.addEventListener("click", async () => {
   loadTranslationHistory();
 });
 
-elements.exportHistoryBtn.addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(state.translationHistory, null, 2)], { type: "application/json" });
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement("a");
-  a.href     = url;
-  a.download = `signet_history_${Date.now()}.json`;
-  a.click();
-});
 
 
 /* ════════════════════════════════════════════════════════════════
@@ -1165,3 +1157,89 @@ async function loadSystemStatus() {
     console.error("Status fetch error:", e);
   }
 }
+
+function escapeHtml(text) {
+  return text.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+// ── Reply from the hearing person: typed or spoken, shown in large text ──
+function setupReplyPanel() {
+  const $ = id => document.getElementById(id);
+  const input = $("reply-input"), display = $("reply-display"), status = $("reply-status"), mic = $("reply-mic-btn");
+  const idleText = display.textContent, idleStatus = status.textContent;
+  const signs = $("reply-signs"), signsBtn = $("reply-signs-btn");
+  let reply = "";
+  // One row of ASL letter drawings per word, with the word written underneath
+  const renderSigns = () => {
+    signs.replaceChildren();
+    signs.hidden = !(reply && signsBtn.getAttribute("aria-pressed") === "true");
+    if (signs.hidden) return;
+    reply.split(/\s+/).forEach(word => {
+      const group = document.createElement("figure"), row = document.createElement("div"), label = document.createElement("figcaption");
+      group.className = "sign-word";
+      for (const ch of word.toUpperCase()) {
+        if (ch >= "A" && ch <= "Z") {
+          const img = document.createElement("img");
+          img.src = `/static/img/asl/${ch}.svg`;
+          img.alt = ch;
+          row.appendChild(img);
+        } else if (ch >= "0" && ch <= "9") {
+          const digit = document.createElement("span");
+          digit.textContent = ch;
+          row.appendChild(digit);
+        }
+      }
+      label.textContent = word;
+      group.append(row, label);
+      signs.appendChild(group);
+    });
+  };
+  const show = text => {
+    reply = text;
+    display.textContent = text || idleText;
+    display.classList.toggle("has-reply", Boolean(text));
+    renderSigns();
+  };
+  signsBtn.addEventListener("click", () => {
+    signsBtn.setAttribute("aria-pressed", String(signsBtn.getAttribute("aria-pressed") !== "true"));
+    renderSigns();
+  });
+  const submit = () => { if (input.value.trim()) { show(input.value.trim()); input.value = ""; } };
+
+  $("reply-clear-btn").addEventListener("click", () => { input.value = ""; show(""); status.textContent = idleStatus; });
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); }
+  });
+
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    mic.style.display = "none";
+    status.textContent = "Speech input is not available in this browser, so type the reply";
+    return;
+  }
+  const recognition = new Recognition();
+  recognition.lang = "en-IN";
+  recognition.interimResults = true;
+  let listening = false, failed = false;
+
+  mic.addEventListener("click", () => {
+    if (listening) { recognition.stop(); return; }
+    failed = false;
+    try { recognition.start(); } catch (err) { status.textContent = "Could not start the microphone"; }
+  });
+  recognition.onstart = () => { listening = true; mic.textContent = "Stop"; status.textContent = "Listening..."; };
+  recognition.onresult = e => show(Array.from(e.results).map(r => r[0].transcript).join("").trim());
+  recognition.onerror = e => {
+    failed = true;
+    status.textContent = e.error === "not-allowed" ? "Microphone access was blocked. Type the reply instead"
+      : e.error === "no-speech" ? "Nothing was heard. Try again"
+      : "Speech input failed. Type the reply instead";
+  };
+  recognition.onend = () => {
+    listening = false;
+    mic.textContent = "Use Microphone";
+    if (!failed) status.textContent = idleStatus;
+  };
+}
+
+setupReplyPanel();
